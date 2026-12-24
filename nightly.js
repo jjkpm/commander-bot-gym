@@ -17,8 +17,10 @@ const A=await all({job:'explore',champ:st.champ,ms:ms(.5)},0);for(const k of K)s
 const chal={};for(const k of K){const z=st.S[k]/Math.sqrt(st.n||1)/.41;chal[k]=st.champ[k]+.9*Ai.scale(k)*Math.tanh(z/2);if(chal[k]<0&&NN.includes(k))chal[k]=0}
 const fight=async(q,off)=>{const D=await all({job:'duel',champ:st.champ,chal,ms:ms(q)},off);const w=sum(D,'w'),e=sum(D,'e');return{w,e:+e.toFixed(1),g:sum(D,'g'),err:sum(D,'err'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}};
 const d1=await fight(.25,1e8);const d2=d1.z>1.64?await fight(.25,2e8):null,ok=!!d2&&d2.z>1.64;
-const day={date:new Date(Date.now()+7*36e5).toISOString().slice(0,10),explore:sum(A,'g'),evidence:st.n,first:d1,second:d2,newChampion:ok,errors:sum(A,'err')+d1.err+(d2?d2.err:0)};
+if(ok)st.vs=null;const day={date:new Date(Date.now()+7*36e5).toISOString().slice(0,10),explore:sum(A,'g'),evidence:st.n,first:d1,second:d2,newChampion:ok,errors:sum(A,'err')+d1.err+(d2?d2.err:0)};
 st.games+=day.explore+d1.g+(d2?d2.g:0);if(ok){st.champ=chal;st.gen++;st.S={};st.n=0}st.days.push(day);st.days=st.days.slice(-400);
-fs.writeFileSync(F,JSON.stringify(st,null,1));fs.writeFileSync('brain.json',JSON.stringify({w:st.gen?st.champ:{},gen:st.gen,human:{}}));
+// each new champion is also measured against the very first bot, so the app can show whether it really improved
+if(st.gen&&!st.vs){const D=await all({job:'duel',champ:{...BASE},chal:st.champ,ms:ms(.1)},3e8),w=sum(D,'w'),e=sum(D,'e');st.vs={w,e:+e.toFixed(1),g:sum(D,'g'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}}
+fs.writeFileSync(F,JSON.stringify(st,null,1));fs.writeFileSync('brain.json',JSON.stringify({w:st.gen?st.champ:{},gen:st.gen,human:{},games:st.games,date:day.date,vs:st.vs||null}));
 const row=d=>`| ${d.date} | ${d.explore+d.first.g+(d.second?d.second.g:0)} | ${d.first.w} / ${d.first.e} | ${d.second?d.second.w+' / '+d.second.e:'-'} | ${d.newChampion?'ได้แชมป์ใหม่':'แชมป์เดิม'} |`;
-fs.writeFileSync('RESULTS.md',`# ผลฝึกบอท\n\nแชมป์รุ่นที่ ${st.gen} · เล่นไปแล้ว ${st.games.toLocaleString('en')} เกม\n\n| วันที่ | เกม | แข่งรอบแรก ชนะ / ถ้าเก่งเท่ากัน | แข่งรอบยืนยัน | ผล |\n|---|---|---|---|---|\n${[...st.days].reverse().map(row).join('\n')}\n`);console.log(day)})();
+fs.writeFileSync('RESULTS.md',`# ผลฝึกบอท\n\nแชมป์รุ่นที่ ${st.gen} · เล่นไปแล้ว ${st.games.toLocaleString('en')} เกม${st.vs?` · เทียบบอทตัวแรก ชนะ ${st.vs.w}/${st.vs.g} ถ้าเก่งเท่ากันจะได้ ${st.vs.e}`:''}\n\n| วันที่ | เกม | แข่งรอบแรก ชนะ / ถ้าเก่งเท่ากัน | แข่งรอบยืนยัน | ผล |\n|---|---|---|---|---|\n${[...st.days].reverse().map(row).join('\n')}\n`);console.log(day)})();
