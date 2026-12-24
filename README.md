@@ -1,0 +1,10 @@
+# commander-bot-gym
+
+บอทเล่น Commander กันเองทุกวัน 03:17 (เวลาไทย) ราว 40 นาที เพื่อหาวิธีเล่นที่ชนะบ่อยขึ้น
+
+- `RESULTS.md` ผลแต่ละวัน
+- `brain.json` สมองของแชมป์ตอนนี้ เอาไปใส่ในแอป
+- ตัวท้าชิงต้องชนะแชมป์ชัดเจน 2 รอบติดจากเกมชุดใหม่ ถึงได้แทน
+- หยุดฝึก: แท็บ Actions > train-bots > Disable workflow
+
+Card scripts come from [Forge](https://github.com/Card-Forge/forge) (GPL-3.0); this project uses the same licence. Unofficial fan project.
