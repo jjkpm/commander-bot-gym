@@ -7,4 +7,6 @@
 - ตัวท้าชิงต้องชนะแชมป์ชัดเจน 2 รอบติดจากเกมชุดใหม่ ถึงได้แทน
 - หยุดฝึก: แท็บ Actions > train-bots > Disable workflow
 
+- `release/` ไฟล์เกมรุ่นล่าสุด โปรแกรม Windows ดึงจากตรงนี้ ไม่มีรูปการ์ด
+
 Card scripts come from [Forge](https://github.com/Card-Forge/forge) (GPL-3.0); this project uses the same licence. Unofficial fan project.
