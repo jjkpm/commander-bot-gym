@@ -97,7 +97,7 @@ opps(i){return this.P.filter(p=>!p.lost&&p.i!==i)}
 order(from){const n=this.P.length,r=[];for(let k=0;k<n;k++){const p=this.P[(from+k)%n];if(!p.lost)r.push(p)}return r}
 mine(i){return this.bf.filter(c=>c.ctrl===i)}
 async pause(k){if(this.o.pause&&this.ii>=this.inp.length)await this.o.pause(k);if(this.stop)throw new Stop()}
-async human(req){if(this.ii<this.inp.length)return this.inp[this.ii++];const a=await this.o.ask(req);if(this.stop)throw new Stop();this.inp.push(a);this.ii++;return a}
+async human(req){if(req.t==='main')this.guard=0;if(this.ii<this.inp.length)return this.inp[this.ii++];const a=await this.o.ask(req);if(this.stop)throw new Stop();this.inp.push(a);this.ii++;return a}
 /* characteristics */
 calc(){if(this.calcing)return;this.calcing=1;this.dirty=false;for(const c of this.bf){const d=c.as||c.d;c.ty=c.face?d.back.types:d.types;c.K=new Set(d.kw);c.P=d.P||0;c.T=d.T||0;c.col=d.col;c.cd=d;for(const e of c.eot){if(e.setP!=null){c.P=e.setP;c.T=e.setT}if(e.ty)c.ty=[...c.ty,...e.ty]}}
 const S=[];for(const c of this.bf)for(const s of c.cd.st)if(s.Mode==='Continuous')S.push([c,s]);
