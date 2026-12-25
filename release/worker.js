@@ -1,7 +1,7 @@
 /* Bot training room. Runs bot-against-bot games with the decks of the current table; nothing is downloaded. */
 importScripts('engine.js','ai.js');
 const BASE=Ai.BASE,K=Object.keys(BASE),rnd=Math.random,gau=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.283185*rnd());
-const scale=Ai.scale,NN=['tw','kwv','thPow','thPerm','thHand','thLand','thLife','atkThr','atkKill','home','late','over','hold','wipe','cmc','pw'];
+const scale=Ai.scale,NN=['tw','kwv','thPow','thPerm','thHand','thLand','thLife','atkThr','atkKill','home','late','over','hold','wipe','cmc','pw','cw','hd','lf','dg','mx','ol'];
 let D=[],TOK={},champ,tab,run=false,hum,prior={};
 async function game(brains,know){const n=brains.length,pick=[...D];for(let i=pick.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pick[i],pick[j]]=[pick[j],pick[i]]}const seats=pick.slice(0,n).map((d,i)=>({name:'B'+i,...d}));const g=new Eng.Game({seed:Math.floor(rnd()*2**31)+1,tokens:TOK,maxTurns:140,seats});g.ai=new Ai(g,brains,know);const r=await g.play();if(r)Ai.tally(tab,g);return r?r.w:-1}
 const yieldNow=()=>new Promise(r=>setTimeout(r,0));
