@@ -1,5 +1,5 @@
 {
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),VER=10,K='k2/',MAX=20000;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),VER=11,K='k2/',MAX=20000;
 const store={get(k){try{return JSON.parse(localStorage.getItem('ctab-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('ctab-'+k,JSON.stringify(v))}catch(e){}}};
 let I=[],LOW=null,NAMES=null,PK={},META=[],DL={},JOB={},TOK={},IMG={},THM={},DEF=[],MY=store.get('decks')||[];
 let G=null,cfg=null,REQ=null,ans=null,sel=null,pk=[],atk=new Map(),tgt=null,blk=new Map(),fixM=false,marks=[],macro=null,lastL=null,snaps=new Map(),note='',pend=0,tab='play',view=null,lastCard=null;
