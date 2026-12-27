@@ -1,5 +1,5 @@
 {
- "v": 17,
+ "v": 18,
  "shell": 1,
  "note": "หน้าเมนูแบบเกม เลือกที่นั่งรอบโต๊ะ ฉากเปิดตัวคู่แข่ง กรอบและปุ่มใหม่",
  "files": {
@@ -9,7 +9,7 @@
   "index.html": "e0e0565dd1446a658cd326611da63f467b17d35150879d245872ee02986b776b",
   "th.js": "848ac22df23658e7d2122bf145818e504f76c3d8d2477f779bb21a87c1581576",
   "th.json": "f76ea64c7c30f5d192544ec180f72879e8361cb30b7c2a1750ccaa67a6b476ea",
-  "ui.js": "ae0c08710b4cc3d223dec1af050a29d7bf3b524fabaadcb984092f488184ea5b",
+  "ui.js": "f3c495b96820580c70a2c82a663b0182538524a4310f7b7be603d20b201f02f3",
   "worker.js": "1a1cca0711b9aa5d4bd2eeb442cf6ca270e8699a1cf435561e28ab1e0f0df204",
   "k2/ci.json": "0360647d1ebcd007ad2cebc8c12c5e126564c1b487cb5a37f57011f76a0dc150",
   "k2/core.json": "f5060dd87f7f09375273d8a469e2732eb55a928431b9d9696bb6708645f3e0ec",
