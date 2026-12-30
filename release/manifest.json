@@ -1,7 +1,7 @@
 {
- "v": 19,
+ "v": 20,
  "shell": 1,
- "note": "จัดเด็คในแอปได้ เพิ่ม ถอด เปลี่ยนคอมมานเดอร์ สร้างใหม่",
+ "note": "ส่งวิธีเล่นของเราไปฝึกบอทบน GitHub ได้",
  "files": {
   "ai.js": "957b3715c43c4290c189d718b7f55cb085387fa53eaca76d3cb4bcdf0ae97750",
   "an.js": "09e5a6d73fae5be2c440bba7915ab4373bd25840921e17a99c8bd22a915cb930",
@@ -9,7 +9,7 @@
   "index.html": "f70e5fa26f6ea207301a3fe493b6288d5efe94504be9395d81904b97875dc8ce",
   "th.js": "848ac22df23658e7d2122bf145818e504f76c3d8d2477f779bb21a87c1581576",
   "th.json": "f76ea64c7c30f5d192544ec180f72879e8361cb30b7c2a1750ccaa67a6b476ea",
-  "ui.js": "088b3194d051bc0e9213d8b5d8f406f59f7d02c3ea358133a8a6779e516d7247",
+  "ui.js": "9e349cc5f734e5dab0b89f0751a2bc17ab6ccb572b1f2a55f3dca3cd13587805",
   "worker.js": "1a1cca0711b9aa5d4bd2eeb442cf6ca270e8699a1cf435561e28ab1e0f0df204",
   "k2/ci.json": "0360647d1ebcd007ad2cebc8c12c5e126564c1b487cb5a37f57011f76a0dc150",
   "k2/core.json": "f5060dd87f7f09375273d8a469e2732eb55a928431b9d9696bb6708645f3e0ec",

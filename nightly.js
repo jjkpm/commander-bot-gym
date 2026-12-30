@@ -1,6 +1,7 @@
 // Daily bot training. node nightly.js [minutes]
 // 1) every seat plays a nudged copy of the champion; evidence adds up day after day until the champion changes
 // 2) a challenger built from that evidence must beat the champion twice, on fresh games, to replace it
+// 3) when the owner has sent new play data (issue "play-data" from the app), a challenger that leans towards how they play gets the same two matches
 const fs=require('fs'),{fork}=require('child_process'),os=require('os');
 const {T,M,deck}=require('./simtest.js');const {Eng,Ai}=globalThis,BASE=Ai.BASE,K=Object.keys(BASE);
 const NN=['tw','kwv','thPow','thPerm','thHand','thLand','thLife','atkThr','atkKill','home','late','over','hold','wipe','cmc','pw','cw','hd','lf','dg','mx','ol'];
@@ -8,19 +9,29 @@ function rng(sd){const f=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,sd|1
 async function game(seed,W,r){const ks=W.map(()=>2+Math.floor(r()*(M.length-2)));const G=new Eng.Game({seed,tokens:T,maxTurns:150,seats:ks.map((k,i)=>({name:'B'+i,...deck(k)}))});G.ai=new Ai(G,W);const x=await G.play();return x?x.w:-1}
 async function explore(m){const r=rng(m.seed),S=Object.fromEntries(K.map(k=>[k,0])),end=Date.now()+m.ms;let n=0,g=0,err=0;while(Date.now()<end){const p=4+g%3,E=Array.from({length:p},()=>Object.fromEntries(K.map(k=>[k,r.gau()])));let w=-1;try{w=await game(m.seed+g,E.map(e=>Object.fromEntries(K.map(k=>[k,m.champ[k]+.8*Ai.scale(k)*e[k]]))),r)}catch(e){err++;console.error('ERR',m.seed+g,e.message,(e.stack.split('\n')[1]||'').trim())}g++;if(w<0)continue;E.forEach((e,i)=>{const y=(i===w?1:0)-1/p;for(const k of K)S[k]+=y*e[k]});n+=p}return{S,n,g,err}}
 async function duel(m){const r=rng(m.seed),end=Date.now()+m.ms;let w=0,e=0,v=0,g=0,err=0;while(Date.now()<end){const n=4+g%3,b=Array.from({length:n},(_,i)=>i<(n>>1)+(n%2&&g%2?1:0));for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}let x=-1;try{x=await game(m.seed+g,b.map(q=>q?m.chal:m.champ),r)}catch(q){err++;console.error('ERR',m.seed+g,q.message,(q.stack.split('\n')[1]||'').trim())}g++;if(x<0)continue;const p=b.filter(q=>q).length/n;e+=p;v+=p*(1-p);w+=b[x]?1:0}return{w,e,v,g,err}}
-if(process.send){process.on('message',async m=>{process.send(await(m.job==='explore'?explore:duel)(m));process.exit()});}
+// newest play data per device, only from the repository owner; numbers only, anything odd is dropped
+function readHuman(L,owner){const D={};for(const i of [...L].sort((a,b)=>b.number-a.number)){if(i.pull_request||!i.user||i.user.login!==owner||i.title.trim()!=='play-data')continue;let j;try{j=JSON.parse((/\{[\s\S]*\}/.exec(i.body||'')||[])[0])}catch(e){continue}
+if(!j||j.v!==1||!/^[a-z0-9]{8}$/.test(j.d)||Object.hasOwn(D,j.d)||!Number.isInteger(j.n)||j.n<1||j.n>1e6||!j.S||typeof j.S!=='object')continue;const S={};for(const k of K){const x=Object.hasOwn(j.S,k)?j.S[k]:0;if(typeof x==='number'&&Number.isFinite(x)&&x)S[k]=Math.max(-j.n,Math.min(j.n,x))}D[j.d]={n:j.n,S}}return D}
+async function fetchHuman(){const R=process.env.GITHUB_REPOSITORY;if(!R)return null;const o=R.split('/')[0],t=process.env.GITHUB_TOKEN;try{const r=await fetch(`https://api.github.com/repos/${R}/issues?state=all&creator=${o}&per_page=100`,{headers:{accept:'application/vnd.github+json','user-agent':'train-bots',...(t?{authorization:'Bearer '+t}:{})},signal:AbortSignal.timeout(2e4)});if(!r.ok)throw Error('HTTP '+r.status);return readHuman(await r.json(),o)}catch(e){console.error('play data not read:',e.message);return null}}
+function humanChal(champ,H){const n=Object.values(H).reduce((a,d)=>a+d.n,0),c={...champ};for(const k of K){const s=Object.values(H).reduce((a,d)=>a+(d.S[k]||0),0);if(!s)continue;c[k]+=.9*Ai.scale(k)*Math.tanh(s/Math.sqrt(n));if(c[k]<0&&NN.includes(k))c[k]=0}return{n,c}}
+if(require.main!==module)module.exports={readHuman,humanChal};
+else if(process.send){process.on('message',async m=>{process.send(await(m.job==='explore'?explore:duel)(m));process.exit()});}
 else(async()=>{const min=+process.argv[2]||40,ncpu=os.cpus().length,F='state.json';
 const st=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{champ:{...BASE},gen:0,S:{},n:0,games:0,days:[]};st.champ={...BASE,...st.champ};const seed=Date.now()%1e9|0;
 const all=(m,off)=>Promise.all(Array.from({length:ncpu},(_,i)=>new Promise((ok,no)=>{const c=fork(__filename,[],{stdio:'inherit'});let r;c.on('message',x=>r=x);c.on('exit',()=>r?ok(r):no(Error('worker died')));c.send({...m,seed:seed+off+i*5e6})})));
 const sum=(L,k)=>L.reduce((a,x)=>a+x[k],0),ms=q=>min*6e4*q;
-const A=await all({job:'explore',champ:st.champ,ms:ms(.5)},0);for(const k of K)st.S[k]=(st.S[k]||0)+A.reduce((a,x)=>a+x.S[k],0);st.n+=sum(A,'n');
+// play data waits until there is enough of it, and is tried again only after 40 more choices or a new champion
+const H=await fetchHuman();if(H)st.human={...st.human,...H};const hn=Object.values(st.human||{}).reduce((a,d)=>a+d.n,0),lm=st.mim,mimic=hn>=40&&(!lm||lm.gen!==st.gen||Math.abs(hn-lm.n)>=40);
+const A=await all({job:'explore',champ:st.champ,ms:ms(mimic?.3:.5)},0);for(const k of K)st.S[k]=(st.S[k]||0)+A.reduce((a,x)=>a+x.S[k],0);st.n+=sum(A,'n');
 const chal={};for(const k of K){const z=st.S[k]/Math.sqrt(st.n||1)/.41;chal[k]=st.champ[k]+.9*Ai.scale(k)*Math.tanh(z/2);if(chal[k]<0&&NN.includes(k))chal[k]=0}
-const fight=async(q,off)=>{const D=await all({job:'duel',champ:st.champ,chal,ms:ms(q)},off);const w=sum(D,'w'),e=sum(D,'e');return{w,e:+e.toFixed(1),g:sum(D,'g'),err:sum(D,'err'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}};
-const d1=await fight(.25,1e8);const d2=d1.z>1.64?await fight(.25,2e8):null,ok=!!d2&&d2.z>1.64;
+const fight=async(q,off,c=chal)=>{const D=await all({job:'duel',champ:st.champ,chal:c,ms:ms(q)},off);const w=sum(D,'w'),e=sum(D,'e');return{w,e:+e.toFixed(1),g:sum(D,'g'),err:sum(D,'err'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}};
+const fq=mimic?.2:.25,d1=await fight(fq,1e8);const d2=d1.z>1.64?await fight(fq,2e8):null,ok=!!d2&&d2.z>1.64;
 if(ok)st.vs=null;const day={date:new Date(Date.now()+7*36e5).toISOString().slice(0,10),explore:sum(A,'g'),evidence:st.n,first:d1,second:d2,newChampion:ok,errors:sum(A,'err')+d1.err+(d2?d2.err:0)};
-st.games+=day.explore+d1.g+(d2?d2.g:0);if(ok){st.champ=chal;st.gen++;st.S={};st.n=0}st.days.push(day);st.days=st.days.slice(-400);
+st.games+=day.explore+d1.g+(d2?d2.g:0);if(ok){st.champ=chal;st.gen++;st.S={};st.n=0}
+if(mimic){const m=humanChal(st.champ,st.human),a=await fight(.15,4e8,m.c),b=a.z>1.64?await fight(.15,5e8,m.c):null,won=!!b&&b.z>1.64;day.human={n:m.n,first:a,second:b,newChampion:won};day.errors+=a.err+(b?b.err:0);st.games+=a.g+(b?b.g:0);if(won){st.champ=m.c;st.gen++;st.S={};st.n=0;st.vs=null}const l=b||a;st.mim={n:m.n,gen:st.gen,w:l.w,e:l.e,g:l.g,z:l.z,ok:won,date:day.date}}
+st.days.push(day);st.days=st.days.slice(-400);
 // each new champion is also measured against the very first bot, so the app can show whether it really improved
 if(st.gen&&!st.vs){const D=await all({job:'duel',champ:{...BASE},chal:st.champ,ms:ms(.1)},3e8),w=sum(D,'w'),e=sum(D,'e');st.vs={w,e:+e.toFixed(1),g:sum(D,'g'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}}
-fs.writeFileSync(F,JSON.stringify(st,null,1));fs.writeFileSync('brain.json',JSON.stringify({w:st.gen?st.champ:{},gen:st.gen,human:{},games:st.games,date:day.date,vs:st.vs||null}));
-const row=d=>`| ${d.date} | ${d.explore+d.first.g+(d.second?d.second.g:0)} | ${d.first.w} / ${d.first.e} | ${d.second?d.second.w+' / '+d.second.e:'-'} | ${d.newChampion?'ได้แชมป์ใหม่':'แชมป์เดิม'} |`;
-fs.writeFileSync('RESULTS.md',`# ผลฝึกบอท\n\nแชมป์รุ่นที่ ${st.gen} · เล่นไปแล้ว ${st.games.toLocaleString('en')} เกม${st.vs?` · เทียบบอทตัวแรก ชนะ ${st.vs.w}/${st.vs.g} ถ้าเก่งเท่ากันจะได้ ${st.vs.e}`:''}\n\n| วันที่ | เกม | แข่งรอบแรก ชนะ / ถ้าเก่งเท่ากัน | แข่งรอบยืนยัน | ผล |\n|---|---|---|---|---|\n${[...st.days].reverse().map(row).join('\n')}\n`);console.log(day)})();
+fs.writeFileSync(F,JSON.stringify(st,null,1));fs.writeFileSync('brain.json',JSON.stringify({w:st.gen?st.champ:{},gen:st.gen,human:{},games:st.games,date:day.date,vs:st.vs||null,mim:st.mim||null}));
+const row=d=>`| ${d.date} | ${d.explore+d.first.g+(d.second?d.second.g:0)+(d.human?d.human.first.g+(d.human.second?d.human.second.g:0):0)} | ${d.first.w} / ${d.first.e} | ${d.second?d.second.w+' / '+d.second.e:'-'} | ${d.human?d.human.first.w+' / '+d.human.first.e+(d.human.second?', ยืนยัน '+d.human.second.w+' / '+d.human.second.e:''):'-'} | ${d.newChampion||d.human&&d.human.newChampion?'ได้แชมป์ใหม่':'แชมป์เดิม'} |`;
+fs.writeFileSync('RESULTS.md',`# ผลฝึกบอท\n\nแชมป์รุ่นที่ ${st.gen} · เล่นไปแล้ว ${st.games.toLocaleString('en')} เกม${st.vs?` · เทียบบอทตัวแรก ชนะ ${st.vs.w}/${st.vs.g} ถ้าเก่งเท่ากันจะได้ ${st.vs.e}`:''}\n\n| วันที่ | เกม | แข่งรอบแรก ชนะ / ถ้าเก่งเท่ากัน | แข่งรอบยืนยัน | แบบคนเล่น ชนะ / ถ้าเก่งเท่ากัน | ผล |\n|---|---|---|---|---|---|\n${[...st.days].reverse().map(row).join('\n')}\n`);console.log(day)})();

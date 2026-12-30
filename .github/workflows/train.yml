@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: read
 concurrency:
   group: train
 jobs:
@@ -18,6 +19,8 @@ jobs:
           node-version: 22
       - run: node rules_test.js
       - run: node nightly.js 40
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: save results
         run: |
           git config user.name "github-actions[bot]"
