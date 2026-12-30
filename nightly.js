@@ -21,7 +21,7 @@ const st=fs.existsSync(F)?JSON.parse(fs.readFileSync(F)):{champ:{...BASE},gen:0,
 const all=(m,off)=>Promise.all(Array.from({length:ncpu},(_,i)=>new Promise((ok,no)=>{const c=fork(__filename,[],{stdio:'inherit'});let r;c.on('message',x=>r=x);c.on('exit',()=>r?ok(r):no(Error('worker died')));c.send({...m,seed:seed+off+i*5e6})})));
 const sum=(L,k)=>L.reduce((a,x)=>a+x[k],0),ms=q=>min*6e4*q;
 // play data waits until there is enough of it, and is tried again only after 40 more choices or a new champion
-const H=await fetchHuman();if(H)st.human={...st.human,...H};const hn=Object.values(st.human||{}).reduce((a,d)=>a+d.n,0),lm=st.mim,mimic=hn>=40&&(!lm||lm.gen!==st.gen||Math.abs(hn-lm.n)>=40);
+const H=await fetchHuman();if(H)st.human={...st.human,...H};const hn=Object.values(st.human||{}).reduce((a,d)=>a+d.n,0),lm=st.mim,mimic=hn>=40&&Object.values(st.human).some(d=>Object.keys(d.S).length)&&(!lm||lm.gen!==st.gen||Math.abs(hn-lm.n)>=40);
 const A=await all({job:'explore',champ:st.champ,ms:ms(mimic?.3:.5)},0);for(const k of K)st.S[k]=(st.S[k]||0)+A.reduce((a,x)=>a+x.S[k],0);st.n+=sum(A,'n');
 const chal={};for(const k of K){const z=st.S[k]/Math.sqrt(st.n||1)/.41;chal[k]=st.champ[k]+.9*Ai.scale(k)*Math.tanh(z/2);if(chal[k]<0&&NN.includes(k))chal[k]=0}
 const fight=async(q,off,c=chal)=>{const D=await all({job:'duel',champ:st.champ,chal:c,ms:ms(q)},off);const w=sum(D,'w'),e=sum(D,'e');return{w,e:+e.toFixed(1),g:sum(D,'g'),err:sum(D,'err'),z:+((w-e)/Math.sqrt(sum(D,'v')||1)).toFixed(2)}};
